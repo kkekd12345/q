@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سجل المصاريف التشغيلية</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Amiri&display=swap');
+
+:root{
+  --brown:#4B2C10;
+  --gold:#D4A33A;
+  --bg:#FFF7ED;
+  --line:#E7D7C9;
+}
+
+*{box-sizing:border-box;font-family:'Amiri',serif}
+
+body{
+  background:var(--bg);
+  padding:20px;
+  margin:0;
+}
+
+.wrap{
+  max-width:900px;
+  margin:auto;
+}
+
+.page{
+  background:#fff;
+  padding:40px;
+  border-radius:15px;
+  border:1px solid var(--line);
+  box-shadow:0 10px 25px rgba(0,0,0,.05);
+}
+
+/* هذا المهم */
+#report{
+  width:100%;
+  margin:auto;
+}
+
+h1{
+  text-align:center;
+  color:var(--brown);
+  border-bottom:2px solid var(--gold);
+  padding-bottom:10px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-bottom:20px;
+}
+
+th,td{
+  border:1px solid var(--line);
+  padding:10px;
+  text-align:center;
+}
+
+th{
+  background:#FFF3E0;
+  color:var(--brown);
+}
+
+input{
+  width:100%;
+  border:none;
+  text-align:center;
+  background:transparent;
+}
+
+.actions{
+  display:flex;
+  gap:10px;
+  margin-bottom:20px;
+}
+
+button{
+  flex:1;
+  padding:12px;
+  border-radius:8px;
+  border:none;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.btn-add{background:var(--brown);color:#fff}
+.btn-remove{background:#fee2e2;color:#b91c1c}
+.btn-save{background:#059669;color:#fff}
+
+.total{
+  display:flex;
+  justify-content:space-between;
+  padding:15px;
+  background:#FFF3E0;
+  border-radius:10px;
+  font-weight:bold;
+  font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrap">
+<div class="page" id="report">
+
+<h1>سجل المصاريف التشغيلية اليومية</h1>
+
+<table>
+<tr>
+  <th>من تاريخ</th>
+  <td><input type="date"></td>
+  <th>إلى تاريخ</th>
+  <td><input type="date"></td>
+</tr>
+<tr>
+  <th>اسم القروب</th>
+  <td><input type="text"></td>
+  <th>رئيس القروب</th>
+  <td><input type="text"></td>
+</tr>
+</table>
+
+<div class="actions" id="ignore-pdf">
+  <button class="btn-add" onclick="addRow()">+ إضافة صف</button>
+  <button class="btn-remove" onclick="removeRow()">حذف صف</button>
+  <button class="btn-save" id="saveBtn" onclick="downloadPDF()">حفظ PDF</button>
+</div>
+
+<table id="itemsTable">
+<thead>
+<tr>
+  <th style="width:50px">#</th>
+  <th>الوصف التفصيلي</th>
+  <th style="width:120px">المبلغ</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<div class="total">
+  <span>الإجمالي النهائي:</span>
+  <span id="grandTotal">0.00 ريال</span>
+</div>
+
+</div>
+</div>
+
+<script>
+function updateNumbers(){
+  document.querySelectorAll('#itemsTable tbody tr')
+  .forEach((row,i)=>row.cells[0].innerText=i+1);
+}
+
+function addRow(){
+  const tb=document.querySelector('#itemsTable tbody');
+  const r=tb.insertRow();
+  r.innerHTML=`
+    <td></td>
+    <td><input type="text"></td>
+    <td><input type="number" class="amt" oninput="sum()"></td>`;
+  updateNumbers();
+}
+
+function removeRow(){
+  const tb=document.querySelector('#itemsTable tbody');
+  if(tb.rows.length>0){tb.deleteRow(-1);sum();updateNumbers();}
+}
+
+function sum(){
+  let s=0;
+  document.querySelectorAll('.amt').forEach(i=>{
+    s+=parseFloat(i.value)||0;
+  });
+  document.getElementById('grandTotal')
+  .innerText=s.toFixed(2)+" ريال";
+}
+
+function downloadPDF(){
+
+  const element=document.getElementById('report');
+  const btn=document.getElementById('saveBtn');
+  const actions=document.getElementById('ignore-pdf');
+
+  btn.innerText="جاري الحفظ...";
+  actions.style.display='none';
+
+  window.scrollTo(0,0); // مهم جداً
+
+  const opt={
+    margin:[10,10,10,10],
+    filename:'سجل_المصاريف.pdf',
+    image:{type:'jpeg',quality:1},
+    html2canvas:{
+      scale:2,
+      useCORS:true,
+      scrollX:0,
+      scrollY:0,
+      windowWidth:document.documentElement.scrollWidth
+    },
+    jsPDF:{
+      unit:'mm',
+      format:'a4',
+      orientation:'portrait'
+    },
+    pagebreak:{mode:['css','legacy']}
+  };
+
+  html2pdf().set(opt).from(element).save().then(()=>{
+    actions.style.display='flex';
+    btn.innerText="حفظ PDF";
+  });
+}
+
+for(let i=0;i<5;i++) addRow();
+</script>
+
+</body>
+</html>
